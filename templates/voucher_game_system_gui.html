@@ -1,0 +1,243 @@
+
+<h2 class="sr-only">Voucher Game System — antarmuka grafis untuk generate, validasi, dan lihat database voucher</h2>
+
+<style>
+  .vgs-wrap { padding: 1.5rem 0; font-family: var(--font-mono); }
+  .vgs-header { display: flex; align-items: center; gap: 10px; margin-bottom: 1.5rem; }
+  .vgs-logo { width: 36px; height: 36px; background: #1a1a2e; border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .vgs-title { font-size: 18px; font-weight: 500; color: var(--color-text-primary); letter-spacing: 0.04em; }
+  .vgs-subtitle { font-size: 12px; color: var(--color-text-secondary); letter-spacing: 0.08em; text-transform: uppercase; }
+  .vgs-tabs { display: flex; gap: 4px; margin-bottom: 1.25rem; border-bottom: 0.5px solid var(--color-border-tertiary); padding-bottom: 0; }
+  .vgs-tab { padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer; border: none; background: transparent; color: var(--color-text-secondary); border-bottom: 2px solid transparent; margin-bottom: -0.5px; transition: color 0.15s; letter-spacing: 0.03em; }
+  .vgs-tab.active { color: var(--color-text-primary); border-bottom-color: #4f46e5; }
+  .vgs-tab:hover:not(.active) { color: var(--color-text-primary); }
+  .vgs-panel { display: none; }
+  .vgs-panel.active { display: block; }
+  .vgs-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+  .vgs-label { font-size: 11px; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+  .vgs-voucher-display { font-size: 22px; font-weight: 500; letter-spacing: 0.12em; color: #4f46e5; background: #eef2ff; border-radius: 8px; padding: 14px 20px; margin: 10px 0; min-height: 54px; display: flex; align-items: center; justify-content: space-between; }
+  .vgs-voucher-display.dark-friendly { color: #818cf8; background: rgba(79,70,229,0.12); }
+  .vgs-copy-btn { background: transparent; border: 0.5px solid #818cf8; border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer; color: #6366f1; transition: background 0.12s; }
+  .vgs-copy-btn:hover { background: rgba(99,102,241,0.1); }
+  .vgs-gen-btn { width: 100%; padding: 12px; background: #4f46e5; color: white; border: none; border-radius: var(--border-radius-md); font-size: 14px; font-weight: 500; cursor: pointer; letter-spacing: 0.05em; transition: opacity 0.15s, transform 0.1s; font-family: var(--font-mono); }
+  .vgs-gen-btn:hover { opacity: 0.88; }
+  .vgs-gen-btn:active { transform: scale(0.98); }
+  .vgs-input { width: 100%; box-sizing: border-box; padding: 10px 14px; font-size: 14px; letter-spacing: 0.1em; font-family: var(--font-mono); border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); margin-bottom: 10px; }
+  .vgs-input:focus { outline: none; border-color: #6366f1; box-shadow: 0 0 0 2px rgba(99,102,241,0.15); }
+  .vgs-validate-btn { width: 100%; padding: 11px; background: transparent; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); font-size: 14px; font-weight: 500; cursor: pointer; color: var(--color-text-primary); transition: background 0.12s; font-family: var(--font-mono); }
+  .vgs-validate-btn:hover { background: var(--color-background-secondary); }
+  .vgs-result { border-radius: var(--border-radius-md); padding: 12px 16px; font-size: 13px; font-weight: 500; margin-top: 10px; display: flex; align-items: center; gap: 8px; letter-spacing: 0.02em; }
+  .vgs-result.valid { background: var(--color-background-success); color: var(--color-text-success); }
+  .vgs-result.invalid { background: var(--color-background-danger); color: var(--color-text-danger); }
+  .vgs-result.warn { background: var(--color-background-warning); color: var(--color-text-warning); }
+  .vgs-db-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 0.5px solid var(--color-border-tertiary); gap: 12px; }
+  .vgs-db-row:last-child { border-bottom: none; }
+  .vgs-db-code { font-size: 13px; letter-spacing: 0.08em; color: var(--color-text-primary); }
+  .vgs-badge { font-size: 11px; font-weight: 500; padding: 3px 10px; border-radius: 20px; white-space: nowrap; }
+  .vgs-badge.used { background: var(--color-background-danger); color: var(--color-text-danger); }
+  .vgs-badge.available { background: var(--color-background-success); color: var(--color-text-success); }
+  .vgs-empty { text-align: center; color: var(--color-text-secondary); font-size: 13px; padding: 2rem 0; }
+  .vgs-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1rem; }
+  .vgs-stat { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 12px; text-align: center; }
+  .vgs-stat-num { font-size: 22px; font-weight: 500; color: var(--color-text-primary); }
+  .vgs-stat-lbl { font-size: 11px; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+</style>
+
+<div class="vgs-wrap">
+  <div class="vgs-header">
+    <div class="vgs-logo">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><rect x="2" y="7" width="16" height="9" rx="2" stroke="#818cf8" stroke-width="1.5"/><path d="M6 7V5a4 4 0 0 1 8 0v2" stroke="#818cf8" stroke-width="1.5" stroke-linecap="round"/><circle cx="10" cy="11.5" r="1.5" fill="#818cf8"/></svg>
+    </div>
+    <div>
+      <div class="vgs-title">VOUCHER GAME SYSTEM</div>
+      <div class="vgs-subtitle">Discrete Math Project</div>
+    </div>
+  </div>
+
+  <div class="vgs-tabs">
+    <button class="vgs-tab active" onclick="switchTab('generate')"><i class="ti ti-ticket" aria-hidden="true"></i> Generate</button>
+    <button class="vgs-tab" onclick="switchTab('validate')"><i class="ti ti-shield-check" aria-hidden="true"></i> Validasi</button>
+    <button class="vgs-tab" onclick="switchTab('database')"><i class="ti ti-database" aria-hidden="true"></i> Database</button>
+  </div>
+
+  <div id="tab-generate" class="vgs-panel active">
+    <div class="vgs-card">
+      <div class="vgs-label">Voucher baru</div>
+      <div class="vgs-voucher-display dark-friendly" id="generated-code">
+        <span id="code-text" style="font-size:15px; letter-spacing:0.14em;">— tekan tombol generate —</span>
+        <button class="vgs-copy-btn" id="copy-btn" onclick="copyCode()" style="display:none;"><i class="ti ti-copy" style="font-size:13px;" aria-hidden="true"></i> salin</button>
+      </div>
+      <button class="vgs-gen-btn" onclick="generateVoucher()">
+        <i class="ti ti-refresh" style="font-size:15px; vertical-align:-2px; margin-right:6px;" aria-hidden="true"></i>Generate Voucher
+      </button>
+    </div>
+    <div id="gen-info" style="font-size:12px; color:var(--color-text-secondary); padding: 0 4px; line-height: 1.7;">
+      Format: <code style="font-family:var(--font-mono); background:var(--color-background-secondary); padding:1px 5px; border-radius:4px;">GM-XXXX-XXXX-C</code> &nbsp;·&nbsp; C = checksum (total ASCII % 10)
+    </div>
+  </div>
+
+  <div id="tab-validate" class="vgs-panel">
+    <div class="vgs-card">
+      <div class="vgs-label">Kode voucher</div>
+      <input class="vgs-input" id="validate-input" type="text" placeholder="GM-XXXX-XXXX-C" oninput="clearResult()" />
+      <button class="vgs-validate-btn" onclick="validateVoucher()">
+        <i class="ti ti-shield-check" style="font-size:15px; vertical-align:-2px; margin-right:6px;" aria-hidden="true"></i>Validasi Voucher
+      </button>
+      <div id="validate-result" style="display:none;"></div>
+    </div>
+  </div>
+
+  <div id="tab-database" class="vgs-panel">
+    <div class="vgs-stats">
+      <div class="vgs-stat">
+        <div class="vgs-stat-num" id="stat-total">0</div>
+        <div class="vgs-stat-lbl">Total</div>
+      </div>
+      <div class="vgs-stat">
+        <div class="vgs-stat-num" id="stat-available" style="color: var(--color-text-success);">0</div>
+        <div class="vgs-stat-lbl">Tersedia</div>
+      </div>
+      <div class="vgs-stat">
+        <div class="vgs-stat-num" id="stat-used" style="color: var(--color-text-danger);">0</div>
+        <div class="vgs-stat-lbl">Terpakai</div>
+      </div>
+    </div>
+    <div class="vgs-card" id="db-card">
+      <div id="db-list">
+        <div class="vgs-empty"><i class="ti ti-inbox" style="font-size:28px; display:block; margin-bottom:8px;" aria-hidden="true"></i>Belum ada voucher</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const voucherDB = {};
+
+function chars() {
+  return 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+}
+
+function randomPart(len) {
+  let r = '';
+  const c = chars();
+  for (let i = 0; i < len; i++) r += c[Math.floor(Math.random() * c.length)];
+  return r;
+}
+
+function checksum(text) {
+  let total = 0;
+  for (let i = 0; i < text.length; i++) total += text.charCodeAt(i);
+  return total % 10;
+}
+
+function generateVoucher() {
+  const rp = randomPart(8);
+  const first = rp.slice(0, 4);
+  const second = rp.slice(4);
+  const base = 'GM-' + first + '-' + second;
+  const cs = checksum(base);
+  const final = base + '-' + cs;
+  voucherDB[final] = { used: false };
+  document.getElementById('code-text').textContent = final;
+  document.getElementById('copy-btn').style.display = '';
+  document.getElementById('code-text').style.fontSize = '17px';
+  updateDB();
+  const btn = document.querySelector('.vgs-gen-btn');
+  btn.textContent = '';
+  btn.innerHTML = '<i class="ti ti-check" style="font-size:15px; vertical-align:-2px; margin-right:6px;" aria-hidden="true"></i>Voucher dibuat!';
+  setTimeout(() => {
+    btn.innerHTML = '<i class="ti ti-refresh" style="font-size:15px; vertical-align:-2px; margin-right:6px;" aria-hidden="true"></i>Generate Voucher';
+  }, 1200);
+}
+
+function copyCode() {
+  const code = document.getElementById('code-text').textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    const b = document.getElementById('copy-btn');
+    b.innerHTML = '<i class="ti ti-check" style="font-size:13px;" aria-hidden="true"></i> tersalin';
+    setTimeout(() => { b.innerHTML = '<i class="ti ti-copy" style="font-size:13px;" aria-hidden="true"></i> salin'; }, 1500);
+  });
+}
+
+function validateVoucher() {
+  const code = document.getElementById('validate-input').value.trim().toUpperCase();
+  const res = document.getElementById('validate-result');
+  res.style.display = '';
+  if (!code) {
+    res.className = 'vgs-result warn';
+    res.innerHTML = '<i class="ti ti-alert-triangle" aria-hidden="true"></i> Masukkan kode voucher terlebih dahulu.';
+    return;
+  }
+  if (!(code in voucherDB)) {
+    res.className = 'vgs-result invalid';
+    res.innerHTML = '<i class="ti ti-x" aria-hidden="true"></i> Voucher tidak ditemukan / palsu.';
+    return;
+  }
+  if (voucherDB[code].used) {
+    res.className = 'vgs-result warn';
+    res.innerHTML = '<i class="ti ti-alert-circle" aria-hidden="true"></i> Voucher sudah digunakan.';
+    return;
+  }
+  const parts = code.split('-');
+  if (parts.length !== 4) {
+    res.className = 'vgs-result invalid';
+    res.innerHTML = '<i class="ti ti-x" aria-hidden="true"></i> Format voucher salah.';
+    return;
+  }
+  const csStr = parts[parts.length - 1];
+  const csVal = parseInt(csStr);
+  if (isNaN(csVal)) {
+    res.className = 'vgs-result invalid';
+    res.innerHTML = '<i class="ti ti-x" aria-hidden="true"></i> Format checksum tidak valid.';
+    return;
+  }
+  const base = parts.slice(0, 3).join('-');
+  const calculated = checksum(base);
+  if (calculated !== csVal) {
+    res.className = 'vgs-result invalid';
+    res.innerHTML = '<i class="ti ti-x" aria-hidden="true"></i> Checksum tidak valid. Kode mungkin dimanipulasi.';
+    return;
+  }
+  voucherDB[code].used = true;
+  res.className = 'vgs-result valid';
+  res.innerHTML = '<i class="ti ti-check" aria-hidden="true"></i> Voucher VALID dan berhasil digunakan!';
+  updateDB();
+}
+
+function clearResult() {
+  const r = document.getElementById('validate-result');
+  r.style.display = 'none';
+}
+
+function updateDB() {
+  const codes = Object.keys(voucherDB);
+  const total = codes.length;
+  const used = codes.filter(c => voucherDB[c].used).length;
+  const available = total - used;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-available').textContent = available;
+  document.getElementById('stat-used').textContent = used;
+  const list = document.getElementById('db-list');
+  if (total === 0) {
+    list.innerHTML = '<div class="vgs-empty"><i class="ti ti-inbox" style="font-size:28px; display:block; margin-bottom:8px;" aria-hidden="true"></i>Belum ada voucher</div>';
+    return;
+  }
+  list.innerHTML = codes.reverse().map(code => {
+    const u = voucherDB[code].used;
+    return `<div class="vgs-db-row">
+      <span class="vgs-db-code">${code}</span>
+      <span class="vgs-badge ${u ? 'used' : 'available'}">${u ? 'Terpakai' : 'Tersedia'}</span>
+    </div>`;
+  }).join('');
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.vgs-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.vgs-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  const tabs = document.querySelectorAll('.vgs-tab');
+  const names = ['generate','validate','database'];
+  tabs[names.indexOf(name)].classList.add('active');
+  if (name === 'database') updateDB();
+}
+</script>
